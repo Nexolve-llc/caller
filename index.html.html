@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>架電報告 - NEXOLVE</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap');
+:root{
+  --bg:#f0f4f8;--s1:#fff;--s2:#f8fafc;--bd:#dde3ec;
+  --acc:#2563eb;--grn:#16a34a;--red:#dc2626;--yel:#d97706;--org:#ea580c;
+  --txt:#0f172a;--tx2:#475569;--tx3:#94a3b8;--tx4:#cbd5e1;
+  --sh:0 1px 3px rgba(0,0,0,.08);--sh2:0 4px 16px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;font-size:14px;padding-bottom:20px}
+
+/* HEADER */
+.hdr{background:var(--acc);padding:12px 16px;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(37,99,235,.4)}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.hdr-title{font-weight:900;font-size:15px;color:#fff}
+.hdr-caller{background:rgba(255,255,255,.2);color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.3);cursor:pointer}
+
+/* 指示エリアバッジ */
+.area-strip{display:flex;gap:6px;flex-wrap:wrap}
+.area-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.ab-high{background:#ea580c;color:#fff}
+.ab-mid{background:#d97706;color:#fff}
+.ab-near{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4)}
+.ab-none{background:rgba(255,255,255,.15);color:rgba(255,255,255,.7);font-style:italic}
+
+/* 検索 */
+.search-wrap{padding:10px 14px;background:var(--s1);border-bottom:1px solid var(--bd);position:sticky;top:95px;z-index:190}
+.search-box{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--txt);outline:none;font-family:inherit}
+.search-box:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+
+/* メインコンテンツ */
+.main{padding:12px 14px}
+
+/* エリアグループ */
+.area-group{margin-bottom:14px}
+.ag-header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;margin-bottom:8px;cursor:pointer;transition:all .15s}
+.ag-header.pri-high{background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fed7aa}
+.ag-header.pri-mid{background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fcd34d}
+.ag-header.pri-near{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac}
+.ag-header.pri-other{background:var(--s2);border:1px solid var(--bd)}
+.ag-header.pri-retry{background:linear-gradient(135deg,#f8fafc,#f1f5f9);border:1px solid #cbd5e1}
+.ag-header.pri-apo{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac;opacity:.8}
+.ag-header.pri-followup{background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #93c5fd}
+.ag-title{display:flex;align-items:center;gap:8px}
+.ag-label{font-weight:700;font-size:13px}
+.ag-count{font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px}
+.cnt-high{background:#ea580c;color:#fff}
+.cnt-mid{background:#d97706;color:#fff}
+.cnt-near{background:#16a34a;color:#fff}
+.cnt-other{background:var(--tx3);color:#fff}
+.cnt-retry{background:#94a3b8;color:#fff}
+.cnt-apo{background:#16a34a;color:#fff}
+.cnt-followup{background:#2563eb;color:#fff}
+.ag-toggle{font-size:12px;color:var(--tx2);transition:transform .2s}
+.ag-toggle.open{transform:rotate(180deg)}
+.ag-body{display:none}
+.ag-body.open{display:block}
+
+/* コースカード */
+.c-card{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-bottom:7px;cursor:pointer;transition:all .15s;box-shadow:var(--sh);display:flex;align-items:center;gap:12px}
+.c-card:active{transform:scale(.99);border-color:var(--acc)}
+.c-card.pri-high{border-left:4px solid var(--org)}
+.c-card.pri-mid{border-left:4px solid var(--yel)}
+.c-card.pri-near{border-left:4px solid var(--grn)}
+.c-num{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--tx3);min-width:24px;text-align:center;flex-shrink:0}
+.c-body{flex:1;min-width:0}
+.c-name{font-weight:700;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-area{font-size:11px;color:var(--tx2);margin-top:2px}
+.c-last{font-size:10px;color:var(--tx3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-call-btn{flex-shrink:0;background:var(--grn);color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:18px;cursor:pointer;transition:all .15s;box-shadow:0 2px 8px rgba(22,163,74,.3)}
+.c-call-btn:active{background:#15803d;transform:scale(.95)}
+
+/* 折りたたみ（その他エリア） */
+.collapse-btn{width:100%;padding:12px;background:var(--s1);border:1px dashed var(--bd);border-radius:10px;color:var(--tx2);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;text-align:center;margin-bottom:12px;transition:all .15s}
+.collapse-btn:hover{border-color:var(--acc);color:var(--acc)}
+
+/* カレンダー折りたたみ */
+.cal-section{background:var(--s1);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:12px;box-shadow:var(--sh)}
+.cal-toggle-hdr{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:700;font-size:13px}
+.cal-toggle-hdr:active{background:var(--s2)}
+.cal-body{display:none}
+.cal-body.open{display:block}
+.cal-month-hdr{background:var(--acc);padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.cal-month-title{color:#fff;font-weight:700;font-size:14px}
+.cal-nav{background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:6px;padding:4px 12px;cursor:pointer;font-size:14px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-dow{text-align:center;padding:6px 2px;font-size:10px;color:var(--tx2);font-weight:700;background:var(--s2)}
+.cal-dow:first-child{color:var(--red)}
+.cal-dow:last-child{color:var(--acc)}
+.cal-cell{min-height:64px;padding:4px;border-top:1px solid var(--bd);border-right:1px solid var(--bd);background:var(--s1);cursor:pointer}
+.cal-cell:nth-child(7n){border-right:none}
+.cal-cell.other{background:var(--s2)}
+.cal-cell.other .cal-day{color:var(--tx4)}
+.cal-cell.today{background:#eff6ff}
+.cal-day{font-size:14px;font-weight:700;color:var(--tx2)}
+.cal-cell:nth-child(7n+1) .cal-day{color:var(--red)}
+.cal-cell:nth-child(7n) .cal-day{color:var(--acc)}
+.cal-ev{font-size:10px;border-radius:3px;padding:2px 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;line-height:1.5}
+.ev-apo{background:#dcfce7;color:#15803d}
+.ev-busy{background:#fee2e2;color:#b91c1c}
+.ev-slot{background:#fef3c7;color:#92400e;border:1px dashed #f59e0b}
+.cal-legend{display:flex;gap:12px;padding:8px 12px;background:var(--s2);font-size:10px;color:var(--tx2)}
+.leg{display:flex;align-items:center;gap:4px}
+.leg-dot{width:8px;height:8px;border-radius:2px}
+/* 日程詳細 */
+.day-detail{padding:10px 12px;background:var(--s2);border-top:1px solid var(--bd)}
+.day-ev{padding:8px 10px;background:var(--s1);border-radius:8px;border-left:3px solid var(--grn);margin-bottom:6px}
+.day-ev:last-child{margin-bottom:0}
+.day-ev-name{font-weight:700;font-size:13px}
+.day-ev-meta{font-size:11px;color:var(--tx2);margin-top:2px}
+.day-slot{padding:8px 10px;background:#fff7ed;border-radius:8px;border-left:3px dashed #f59e0b;margin-bottom:6px}
+
+/* モーダル */
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:300;overflow-y:auto;padding:14px;backdrop-filter:blur(4px)}
+.overlay.open{display:flex;align-items:flex-start;justify-content:center}
+.modal{background:var(--s1);border-radius:16px;width:100%;max-width:520px;margin:auto;box-shadow:var(--sh2);overflow:hidden}
+.m-hdr{padding:14px 16px;background:var(--acc);display:flex;justify-content:space-between;align-items:flex-start}
+.m-name{font-weight:900;font-size:17px;color:#fff;line-height:1.3}
+.m-sub{font-size:11px;color:rgba(255,255,255,.75);margin-top:3px}
+.m-close{background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:14px}
+.m-body{padding:14px;max-height:80vh;overflow-y:auto}
+.call-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--grn);color:#fff;border:none;border-radius:12px;padding:16px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;margin-bottom:12px;box-shadow:0 4px 12px rgba(22,163,74,.3);text-decoration:none}
+.call-btn:active{background:#15803d}
+.map-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:10px;background:#eff6ff;border:1px solid #93c5fd;border-radius:10px;color:#1d4ed8;text-decoration:none;font-size:13px;font-weight:600;margin-bottom:14px}
+.hist-title{font-size:11px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--bd)}
+.hist-item{padding:9px 11px;border-radius:8px;margin-bottom:6px;border-left:3px solid var(--bd);background:var(--s2)}
+.hi-ok{border-left-color:var(--grn);background:#f0fdf4}
+.hi-ab{border-left-color:var(--yel);background:#fefce8}
+.hi-ng{border-left-color:var(--red);background:#fef2f2}
+.hi-date{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--tx3);margin-bottom:3px}
+.hi-result{font-size:12px;font-weight:700;margin-bottom:2px}
+.hi-memo{font-size:11px;color:var(--tx2);line-height:1.5}
+/* 結果入力 */
+.input-sec{background:var(--s2);border-radius:12px;padding:14px;margin-top:12px;border:1px solid var(--bd)}
+.is-title{font-size:11px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.res-btn{padding:12px 6px;border-radius:10px;border:1px solid var(--bd);background:var(--s1);color:var(--tx2);cursor:pointer;font-size:12px;font-family:inherit;text-align:center;line-height:1.4;font-weight:500;transition:all .15s}
+.res-btn:active{transform:scale(.97)}
+.res-btn.sel-ok{background:#dcfce7;color:#15803d;border-color:#86efac;font-weight:700}
+.res-btn.sel-ab{background:#fef3c7;color:#92400e;border-color:#fcd34d;font-weight:700}
+.res-btn.sel-ng{background:#fee2e2;color:#b91c1c;border-color:#fca5a5;font-weight:700}
+.res-btn.sel-ot{background:#f1f5f9;color:var(--txt);border-color:#94a3b8;font-weight:700}
+.apo-box{background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px;margin-bottom:12px;display:none}
+.apo-box.show{display:block}
+.apo-toggle-row{display:flex;gap:8px;margin-bottom:10px}
+.apo-toggle{flex:1;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--s1);color:var(--tx2);cursor:pointer;font-size:12px;font-family:inherit;text-align:center;font-weight:600;transition:all .15s}
+.apo-toggle.on{background:#dcfce7;color:#15803d;border-color:#86efac}
+.date-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.df-label{font-size:10px;color:var(--tx2);margin-bottom:3px;font-weight:700}
+.df-input{width:100%;background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:10px;color:var(--txt);font-size:13px;font-family:'JetBrains Mono',monospace;outline:none}
+.df-input:focus{border-color:var(--acc)}
+.feel-row{display:flex;gap:6px;margin-bottom:12px}
+.feel-btn{flex:1;padding:10px 2px;border-radius:8px;border:1px solid var(--bd);background:var(--s1);color:var(--tx2);cursor:pointer;font-size:12px;font-family:inherit;text-align:center;transition:all .15s}
+.feel-btn.on{background:#dbeafe;border-color:var(--acc);color:var(--acc)}
+.timing-btn{padding:8px 6px;border-radius:8px;border:1px solid var(--bd);background:var(--s1);color:var(--tx2);cursor:pointer;font-size:12px;font-family:inherit;text-align:center;transition:all .15s;font-weight:500}
+.timing-btn.on{background:#fef3c7;color:#92400e;border-color:#fcd34d;font-weight:700}
+textarea.memo-in{width:100%;background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:12px;color:var(--txt);font-size:13px;font-family:inherit;resize:none;height:80px;outline:none;line-height:1.5}
+textarea.memo-in:focus{border-color:var(--acc)}
+.save-btn{width:100%;background:var(--acc);color:#fff;border:none;border-radius:12px;padding:16px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:12px;box-shadow:0 4px 12px rgba(37,99,235,.3);transition:all .2s}
+.save-btn:active{transform:scale(.98)}
+.save-btn.loading{background:#94a3b8;pointer-events:none}
+.save-msg{text-align:center;font-size:13px;font-weight:700;margin-top:10px;padding:10px;border-radius:8px;display:none}
+.save-msg.ok{background:#dcfce7;color:#15803d;display:block}
+.save-msg.err{background:#fee2e2;color:#b91c1c;display:block}
+
+/* 担当者選択 */
+.caller-screen{padding:24px 16px}
+.caller-card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;overflow:hidden;box-shadow:var(--sh2)}
+.caller-hdr{background:var(--acc);padding:16px;text-align:center;color:#fff;font-weight:900;font-size:18px}
+.caller-body{padding:16px;display:flex;flex-direction:column;gap:10px}
+.caller-btn{padding:18px;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;border:2px solid;transition:all .15s;text-align:center}
+.caller-btn:active{transform:scale(.98)}
+
+/* ローディング・空 */
+.loading-wrap{text-align:center;padding:40px;color:var(--tx3)}
+.spinner{width:32px;height:32px;border:3px solid var(--bd);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;color:var(--tx3);padding:30px;font-size:13px}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- 担当者選択 -->
+<div id="caller-screen" class="caller-screen" style="display:none">
+  <div class="caller-card">
+    <div class="caller-hdr">担当者を選択</div>
+    <div class="caller-body">
+      <button class="caller-btn" style="background:#dbeafe;border-color:#93c5fd;color:#1d4ed8" onclick="selectCaller('羽田野')">羽田野</button>
+      <button class="caller-btn" style="background:#dcfce7;border-color:#86efac;color:#15803d" onclick="selectCaller('波多野')">波多野</button>
+      <button class="caller-btn" style="background:#fef3c7;border-color:#fcd34d;color:#92400e" onclick="selectCaller('菅原')">菅原</button>
+    </div>
+  </div>
+</div>
+
+<!-- メイン画面 -->
+<div id="main-screen" style="display:none">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="hdr-title">📞 NEXOLVE 架電管理</div>
+      <button class="hdr-caller" id="caller-badge" onclick="changeCaller()">未選択</button>
+    </div>
+    <div class="area-strip" id="area-strip">
+      <span class="area-badge ab-none">指示読み込み中...</span>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <input class="search-box" type="search" placeholder="🔍 ゴルフ場名で検索..." oninput="renderGroups()" id="srch">
+  </div>
+  <!-- カレンダーフィルターバナー -->
+  <div id="cal-filter-banner" style="display:none;background:linear-gradient(135deg,#ea580c,#f97316);color:#fff;padding:10px 14px;font-size:12px;font-weight:600;margin-bottom:0"></div>
+
+  <div class="main">
+    <!-- 戸澤からの指示（常時表示・メイン） -->
+    <div id="inst-display" style="background:#fff;border:2px solid #2563eb;border-radius:12px;margin-bottom:12px;overflow:hidden;box-shadow:var(--sh)">
+      <div style="background:linear-gradient(135deg,#2563eb,#3b82f6);padding:10px 14px;display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:900;font-size:13px;color:#fff">📌 戸澤からの指示</div>
+        <span id="inst-time" style="font-size:10px;color:rgba(255,255,255,.7)"></span>
+      </div>
+      <div id="inst-main-text" style="padding:12px 14px;font-size:12px;line-height:1.8;color:#0f172a;white-space:pre-wrap;max-height:160px;overflow-y:auto">読み込み中...</div>
+    </div>
+
+    <!-- カレンダー（折りたたみ） -->
+    <div class="cal-section">
+      <div class="cal-toggle-hdr" onclick="toggleCal()">
+        <span>📅 スケジュール確認</span>
+        <span id="cal-toggle-icon">▼</span>
+      </div>
+      <div class="cal-body" id="cal-body">
+        <div class="cal-month-hdr">
+          <button class="cal-nav" onclick="changeMonth(-1)">‹</button>
+          <div class="cal-month-title" id="cal-title"></div>
+          <button class="cal-nav" onclick="changeMonth(1)">›</button>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-dow">日</div><div class="cal-dow">月</div><div class="cal-dow">火</div>
+          <div class="cal-dow">水</div><div class="cal-dow">木</div><div class="cal-dow">金</div><div class="cal-dow">土</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-legend">
+          <div class="leg"><div class="leg-dot" style="background:#dcfce7;border:1px solid #86efac"></div>訪問あり</div>
+          <div class="leg"><div class="leg-dot" style="background:#fef3c7;border:1px dashed #f59e0b"></div>○架電可</div>
+          <div class="leg"><div class="leg-dot" style="background:#fee2e2;border:1px solid #fca5a5"></div>×埋まり</div>
+        </div>
+        <div id="day-detail" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- 架電リスト（グループ表示） -->
+    <div id="groups-content">
+      <div class="loading-wrap"><div class="spinner"></div>読み込み中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- 架電モーダル -->
+<div class="overlay" id="overlay" onclick="closeOvl(event)">
+  <div class="modal">
+    <div class="m-hdr">
+      <div>
+        <div class="m-name" id="m-name"></div>
+        <div class="m-sub" id="m-sub"></div>
+      </div>
+      <button class="m-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="m-body" id="m-body"></div>
+  </div>
+</div>
+
+<script>
+// ========== 設定 ==========
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbw2HJrX4_tLxJh4qcd23LCq9w9iWwR-Y0vKfpER0UT5yzD_9KuIhNBJen0Fi6uzEwwpLQ/exec';
+
+const RESULTS = [
+  '訪問OK',
+  '訪問OK（日時未確定）',
+  '資料送付希望（ニーズあり）',
+  '資料送付希望（ニーズなし）',
+  '担当者不在',
+  '多忙・改め',
+  '3コールアウト',
+  '話中',
+  '不通（呼び出し音のみ）',
+  '不通（留守番ガイダンス）',
+  '現在使われていない番号',
+  '保留：今月繁忙期',
+  '保留：再連絡希望',
+  '3回架電完了（反応なし）',
+  'その他',
+  'NG：営業NG（フロント）',
+  'NG：興味なし：不要',
+  'NG：面倒だ・忙しい',
+  'NG：他の媒体利用しており十分だ',
+  'NG：予算がない',
+  'NG：他に提携先がある',
+  'NG：本社or親会社指定',
+];
+
+// スプレッドシートへの変換マップ
+const RESULT_MAP = {
+  '訪問OK': '訪問OK',
+  '訪問OK（日時未確定）': '訪問OK',
+  '資料送付希望（ニーズあり）': '資料送付希望',
+  '資料送付希望（ニーズなし）': '資料送付希望',
+  '担当者不在': '担当者不在',
+  '多忙・改め': '多忙・改め',
+  '3コールアウト': 'その他',
+  '話中': 'その他',
+  '不通（呼び出し音のみ）': '不通（呼び出し音のみ）',
+  '不通（留守番ガイダンス）': '不通（留守番ガイダンス）',
+  '現在使われていない番号': '現在使われていない番号',
+  '保留：今月繁忙期': 'その他',
+  '保留：再連絡希望': 'その他',
+  '3回架電完了（反応なし）': '3回架電完了（反応なし）',
+  'その他': 'その他',
+  'NG：営業NG（フロント）': 'NG：営業NG（フロント）',
+  'NG：興味なし：不要': 'NG：興味なし：不要',
+  'NG：面倒だ・忙しい': 'NG：面倒だ・忙しい',
+  'NG：他の媒体利用しており十分だ': 'NG：他の媒体利用しており十分だ',
+  'NG：予算がない': 'NG：予算がない',
+  'NG：他に提携先がある': 'NG：他に提携先がある',
+  'NG：本社or親会社指定': 'NG：本社or親会社指定',
+};
+
+// 隣接エリアマップ
+const AREA_ADJ = {
+  '茨城北部':['茨城北部','茨城中央'],
+  '茨城中央':['茨城中央','茨城北部','茨城南部'],
+  '茨城南部':['茨城南部','茨城中央','千葉北東部'],
+  '栃木中央・北部':['栃木中央・北部','栃木南部','茨城北部'],
+  '栃木南部':['栃木南部','栃木中央・北部','群馬南部'],
+  '千葉北西部':['千葉北西部','千葉北東部','千葉北部','千葉南部'],
+  '千葉北東部':['千葉北東部','千葉北西部','千葉北部','茨城南部'],
+  '千葉北部':['千葉北部','千葉北西部','千葉北東部'],
+  '千葉南部':['千葉南部','千葉北西部'],
+  '福島中通り':['福島中通り','福島浜通り','福島会津','栃木中央・北部'],
+  '福島浜通り':['福島浜通り','福島中通り'],
+  '福島会津':['福島会津','福島中通り'],
+  '群馬南部':['群馬南部','群馬北部','栃木南部'],
+  '群馬北部':['群馬北部','群馬南部'],
+  '埼玉北部':['埼玉北部','埼玉西部'],
+  '埼玉西部':['埼玉西部','埼玉北部'],
+};
+
+// スケジュール・空き枠（管理者から同期）
+let SCHEDULES = [
+  {date:'2026-05-11',time:'10:00',name:'太平洋クラブ 大洗シャーウッドコース',area:'茨城中央',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-11',time:'13:00',name:'日立高鈴ゴルフ倶楽部',area:'茨城北部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-12',time:'10:00',name:'芝山ゴルフ倶楽部',area:'千葉北東部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-13',time:'10:30',name:'赤とんぼカントリークラブ',area:'千葉北東部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-13',time:'13:00',name:'千葉市民ゴルフ場',area:'千葉北西部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-14',time:'10:00',name:'メイフラワーゴルフクラブ',area:'栃木南部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-14',time:'13:00',name:'白河国際カントリークラブ',area:'福島中通り',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-15',time:'10:30',name:'市原京急カントリークラブ',area:'千葉北西部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-15',time:'13:00',name:'トーヨーカントリークラブ',area:'千葉南部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-18',time:'10:30',name:'ゴールド佐野カントリークラブ',area:'栃木南部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-19',time:'10:00',name:'郡山ゴルフ倶楽部',area:'福島中通り',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-19',time:'13:00',name:'ボナリ高原ゴルフクラブ',area:'福島会津',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-20',time:'10:00',name:'塩原カントリークラブ',area:'栃木中央・北部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-20',time:'13:00',name:'矢吹ヒルズゴルフクラブ',area:'福島中通り',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-20',time:'15:00',name:'湯本スプリングスカントリークラブ',area:'福島浜通り',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-20',time:'16:15',name:'JGMサラブレッドゴルフクラブ',area:'福島浜通り',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-21',time:'10:00',name:'宇都宮カントリークラブ',area:'栃木中央・北部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-21',time:'13:00',name:'鬼怒川カントリークラブ',area:'栃木中央・北部',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-22',time:'11:00',name:'水戸グリーンカントリークラブ',area:'茨城中央',tanto:'共有',status:'アポ確定'},
+  {date:'2026-05-22',time:'14:00',name:'ジェイゴルフ霞ヶ浦',area:'茨城南部',tanto:'共有',status:'アポ確定'},
+];
+
+const SLOTS = [
+  {date:'2026-05-12',areas:['千葉北東部','千葉北西部','千葉北部']},
+  {date:'2026-05-13',areas:['千葉北東部','千葉北西部']},
+  {date:'2026-05-15',areas:['千葉北西部','千葉南部','千葉北部']},
+  {date:'2026-05-21',areas:['栃木中央・北部','福島中通り']},
+  {date:'2026-05-22',areas:['茨城中央','茨城南部','茨城北部']},
+];
+
+// ========== 状態 ==========
+let callerName = '';
+let courses = [];
+let instAreas = []; // 指示エリア（高優先）
+let calOpen = false;
+let curMonth = new Date('2026-05-01');
+let curCourse = null;
+let selResult = '', selFeeling = '', apoConfirmed = null;
+let showOther = false;
+let calFilterAreas = []; // カレンダー日付タップで絞り込み中のエリア
+let calFilterDate = ''; // 絞り込み中の日付
+const TODAY = '2026-05-09';
+
+// ========== 初期化 ==========
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('callerName');
+  if (saved) {
+    callerName = saved;
+    showMain();
+  } else {
+    document.getElementById('caller-screen').style.display = 'block';
+  }
+});
+
+function selectCaller(name) {
+  callerName = name;
+  localStorage.setItem('callerName', name);
+  document.getElementById('caller-screen').style.display = 'none';
+  showMain();
+}
+
+function changeCaller() {
+  if (confirm('担当者を変更しますか？')) {
+    localStorage.removeItem('callerName');
+    location.reload();
+  }
+}
+
+function showMain() {
+  document.getElementById('main-screen').style.display = 'block';
+  document.getElementById('caller-badge').textContent = callerName + ' ▾';
+  renderCalendar();
+  loadData();
+}
+
+// ========== データ読み込み ==========
+async function loadData() {
+  document.getElementById('groups-content').innerHTML =
+    '<div class="loading-wrap"><div class="spinner"></div>読み込み中...</div>';
+  try {
+    // 並列で取得
+    const [listRes, instRes, schRes, slotsRes] = await Promise.all([
+      fetch(GAS_URL + '?action=list'),
+      fetch(GAS_URL + '?action=instruction'),
+      fetch(GAS_URL + '?action=schedule'),
+      fetch(GAS_URL + '?action=slots'),
+    ]);
+
+    // 架電リスト
+    const listJson = await listRes.json();
+    if (listJson.status === 'ok') courses = listJson.data;
+
+    // 指示文・エリア
+    const instJson = await instRes.json();
+    if (instJson.status === 'ok' && instJson.data.instruction) {
+      const inst = instJson.data.instruction;
+      parseInstAreas(inst);
+      // 常時表示エリアに反映
+      showInstText(inst);
+      // localStorageにキャッシュ
+      localStorage.setItem('last_instruction', inst);
+      localStorage.setItem('inst_updated', new Date().toLocaleTimeString('ja-JP'));
+    } else {
+      // キャッシュから復元
+      const cached = localStorage.getItem('last_instruction');
+      if (cached) { parseInstAreas(cached); showInstText(cached); }
+    }
+
+    // スケジュール
+    const schJson = await schRes.json();
+    if (schJson.status === 'ok' && schJson.data.schedules && schJson.data.schedules.length) {
+      // GASから取得したスケジュールにareaがない場合はローカルで補完
+      SCHEDULES = schJson.data.schedules.map(s => {
+        if (!s.area) {
+          const local = SCHEDULES.find(ls => ls.name === s.name);
+          if (local && local.area) s.area = local.area;
+        }
+        return s;
+      });
+      renderCalendar();
+    }
+
+    // 空き枠データ
+    const slotsJson = await slotsRes.json();
+    if (slotsJson.status === 'ok' && slotsJson.data.slots && slotsJson.data.slots.length) {
+      // GASから取得したSLOTSでローカルを上書き
+      SLOTS.length = 0;
+      slotsJson.data.slots.forEach(s => SLOTS.push(s));
+    }
+
+    renderGroups();
+    updateAreaStrip();
+  } catch(e) {
+    // 通信エラー時はキャッシュから復元
+    const cached = localStorage.getItem('last_instruction');
+    if (cached) { parseInstAreas(cached); updateAreaStrip(); }
+    document.getElementById('groups-content').innerHTML =
+      '<div class="empty">⚠️ 通信エラー。キャッシュデータで表示中。<br><button onclick="loadData()" style="margin-top:12px;padding:10px 20px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer">再読み込み</button></div>';
+  }
+}
+
+// 指示文を常時表示エリアに表示
+function showInstText(instText) {
+  const el = document.getElementById('inst-main-text');
+  const timeEl = document.getElementById('inst-time');
+  if (!el) return;
+
+  // 戸澤からの指示部分だけ抽出して表示
+  const lines = instText.split('\n');
+  const instStart = lines.findIndex(l => l.includes('戸澤からの指示'));
+  const instEnd = lines.findIndex((l, i) => i > instStart && l.startsWith('■'));
+  const instLines = instStart >= 0
+    ? lines.slice(instStart + 1, instEnd > instStart ? instEnd : instStart + 10)
+    : lines.slice(0, 8);
+
+  const displayText = instLines.filter(l => l.trim()).join('\n').trim();
+  el.textContent = displayText || instText.slice(0, 300);
+
+  const updated = localStorage.getItem('inst_updated');
+  if (timeEl && updated) timeEl.textContent = '更新 ' + updated;
+}
+
+// 指示文からエリアを抽出（都道府県レベルも対応）
+function parseInstAreas(instText) {
+  const allAreas = Object.keys(AREA_ADJ);
+  let areas = allAreas.filter(a => instText.includes(a));
+
+  // 都道府県レベルの展開
+  const prefMap = {
+    '千葉': ['千葉北東部','千葉北西部','千葉北部','千葉南部'],
+    '茨城': ['茨城北部','茨城中央','茨城南部'],
+    '栃木': ['栃木中央・北部','栃木南部'],
+    '福島': ['福島中通り','福島浜通り','福島会津'],
+    '群馬': ['群馬南部','群馬北部'],
+    '埼玉': ['埼玉北部','埼玉西部'],
+  };
+  Object.entries(prefMap).forEach(([pref, subAreas]) => {
+    if (instText.includes(pref) && !subAreas.every(a => areas.includes(a))) {
+      subAreas.forEach(a => { if (!areas.includes(a)) areas.push(a); });
+    }
+  });
+
+  instAreas = areas;
+}
+
+// ========== エリアストリップ更新 ==========
+function updateAreaStrip() {
+  const strip = document.getElementById('area-strip');
+  const updated = localStorage.getItem('inst_updated');
+
+  if (!instAreas.length) {
+    strip.innerHTML = '<span class="area-badge ab-none">指示エリアなし（全件表示中）</span>';
+    return;
+  }
+
+  const nearAreas = new Set();
+  instAreas.forEach(a => {
+    (AREA_ADJ[a] || []).forEach(x => {
+      if (!instAreas.includes(x)) nearAreas.add(x);
+    });
+  });
+
+  let html = instAreas.map(a => `<span class="area-badge ab-high">🔴 ${a}</span>`).join('');
+  [...nearAreas].slice(0,3).forEach(a => {
+    html += `<span class="area-badge ab-near">○ ${a}</span>`;
+  });
+  if (updated) html += `<span class="area-badge" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.6);font-size:9px">更新 ${updated}</span>`;
+  strip.innerHTML = html;
+}
+
+// ========== グループ表示 ==========
+function renderGroups() {
+  const q = (document.getElementById('srch').value || '').toLowerCase();
+  const NG_RESULTS = [
+    'NG：営業NG（フロント）','NG：興味なし：不要','NG：面倒だ・忙しい',
+    'NG：他の媒体利用しており十分だ','NG：予算がない','NG：他に提携先がある','NG：本社or親会社指定'
+  ];
+  const todayKey = 'called_' + new Date().toLocaleDateString('ja-JP');
+  const calledToday = JSON.parse(localStorage.getItem(todayKey) || '[]');
+
+  // カレンダーフィルター中はそのエリアのみ表示
+  if (calFilterAreas.length > 0) {
+    const calFiltered = courses.filter(c =>
+      calFilterAreas.includes(c.area) &&
+      !(c.isNg || (c.lastResult && (c.lastResult.startsWith('NG：') || NG_RESULTS.includes(c.lastResult)))) &&
+      (!q || c.name.toLowerCase().includes(q))
+    );
+    const calNormal = calFiltered.filter(c => !c.isRetry);
+    const calRetry = calFiltered.filter(c => c.isRetry);
+    const calApo = courses.filter(c =>
+      calFilterAreas.includes(c.area) &&
+      (c.isApo || (c.lastResult && c.lastResult === '訪問OK'))
+    );
+    const calNg = courses.filter(c =>
+      calFilterAreas.includes(c.area) &&
+      (c.isNg || (c.lastResult && (c.lastResult.startsWith('NG：') || NG_RESULTS.includes(c.lastResult))))
+    );
+
+    let html = '';
+    let num = 1;
+    if (calNormal.length) {
+      html += renderGroup('📞 架電候補', calNormal, 'pri-high', 'cnt-high', num, true, calledToday);
+      num += calNormal.length;
+    }
+    if (calRetry.length) {
+      html += renderGroup('🔄 3回架電済み', calRetry, 'pri-retry', 'cnt-retry', num, true, calledToday);
+      num += calRetry.length;
+    }
+    if (calApo.length) {
+      html += renderGroup('📅 アポ確定済み', calApo, 'pri-apo', 'cnt-apo', num, false, calledToday);
+      num += calApo.length;
+    }
+    if (calNg.length) html += renderNgGroup(calNg, num);
+    if (!calNormal.length && !calRetry.length) {
+      html += '<div class="empty">このエリアの架電候補はありません</div>';
+    }
+    document.getElementById('groups-content').innerHTML = html;
+    document.querySelectorAll('.ag-body.auto-open').forEach(b => b.classList.add('open'));
+    document.querySelectorAll('.ag-toggle.auto-open').forEach(t => t.classList.add('open'));
+    return;
+  }
+
+  // グループ分類
+  const followUp = courses.filter(c => {  // 追電リスト（日時未確定アポ）
+    return c.lastResult && c.lastResult.includes('訪問OK') &&
+      !c.lastResult.includes('確定') && !c.isApo;
+  });
+  const apo = courses.filter(c => {  // アポ確定済み（日程確定）
+    return (c.isApo || (c.lastResult && c.lastResult === '訪問OK')) &&
+      !followUp.includes(c);
+  });
+  const ng = courses.filter(c => {  // NG済み
+    return c.isNg || (c.lastResult && (c.lastResult.startsWith('NG：') || NG_RESULTS.includes(c.lastResult)));
+  });
+  const active = courses.filter(c => {  // 通常架電対象
+    if (followUp.includes(c) || apo.includes(c) || ng.includes(c)) return false;
+    return !q || c.name.toLowerCase().includes(q);
+  });
+
+  const normal = active.filter(c => !c.isRetry);
+  const retry = active.filter(c => c.isRetry);
+
+  const nearAreas = new Set();
+  instAreas.forEach(a => {
+    (AREA_ADJ[a] || []).forEach(x => {
+      if (!instAreas.includes(x)) nearAreas.add(x);
+    });
+  });
+
+  const highGroup = normal.filter(c => instAreas.includes(c.area));
+  const nearGroup = normal.filter(c => nearAreas.has(c.area));
+  const otherGroup = normal.filter(c => !instAreas.includes(c.area) && !nearAreas.has(c.area));
+
+  let html = '';
+  let num = 1;
+
+  // 📅 追電リスト（最優先）
+  if (followUp.length) {
+    html += renderGroup('📅 追電リスト（日程確定を優先）', followUp, 'pri-followup', 'cnt-followup', num, true);
+    num += followUp.length;
+  }
+
+  // 通常架電グループ
+  if (highGroup.length) {
+    html += renderGroup('🔴 指示エリア（最優先）', highGroup, 'pri-high', 'cnt-high', num, true, calledToday);
+    num += highGroup.length;
+  }
+  if (nearGroup.length) {
+    html += renderGroup('🟡 周辺エリア（自動抽出）', nearGroup, 'pri-near', 'cnt-near', num, true, calledToday);
+    num += nearGroup.length;
+  }
+  if (otherGroup.length) {
+    if (showOther) {
+      html += renderGroup('その他エリア', otherGroup, 'pri-other', 'cnt-other', num, false, calledToday);
+      num += otherGroup.length;
+    } else {
+      html += `<button class="collapse-btn" onclick="showOther=true;renderGroups()">
+        ▼ その他エリア（${otherGroup.length}件）を表示
+      </button>`;
+    }
+  }
+
+  // 3回架電済み（折りたたまず・色変更）
+  if (retry.length) {
+    html += renderGroup('🔄 3回架電済み（継続中）', retry, 'pri-retry', 'cnt-retry', num, true, calledToday);
+    num += retry.length;
+  }
+
+  // 📅 アポ確定済み（下部・薄い緑）
+  if (apo.length) {
+    html += renderGroup('📅 アポ確定済み', apo, 'pri-apo', 'cnt-apo', num, false, calledToday);
+    num += apo.length;
+  }
+
+  // ⚫ NG済み（下部・薄い赤・📞非表示）
+  if (ng.length) {
+    html += renderNgGroup(ng, num);
+  }
+
+  // 指示エリアがない場合
+  if (!instAreas.length && !followUp.length) {
+    html = normal.map((c, i) => renderCourseCard(c, i+1, '', calledToday)).join('');
+    if (retry.length) {
+      html += renderGroup('🔄 3回架電済み', retry, 'pri-retry', 'cnt-retry', normal.length+1, true, calledToday);
+    }
+    if (apo.length) html += renderGroup('📅 アポ確定済み', apo, 'pri-apo', 'cnt-apo', normal.length+retry.length+1, false, calledToday);
+    if (ng.length) html += renderNgGroup(ng, normal.length+retry.length+apo.length+1);
+  }
+
+  document.getElementById('groups-content').innerHTML = html;
+  document.querySelectorAll('.ag-body.auto-open').forEach(b => b.classList.add('open'));
+  document.querySelectorAll('.ag-toggle.auto-open').forEach(t => t.classList.add('open'));
+}
+
+function renderNgGroup(list, startNum) {
+  const bodyId = 'grp-ng';
+  return `<div class="area-group" style="margin-top:4px">
+    <div class="ag-header" style="background:#fff1f2;border:1px solid #fecdd3;opacity:.8" onclick="toggleGroup('${bodyId}')">
+      <div class="ag-title">
+        <div class="ag-label" style="color:#9f1239">⚫ NG済み（${list.length}件）</div>
+      </div>
+      <span class="ag-toggle" id="icon-${bodyId}">▼</span>
+    </div>
+    <div class="ag-body" id="${bodyId}">
+      ${list.map((c,i) => `<div class="c-card" style="opacity:.5;background:#fff1f2;border-left:4px solid #fda4af">
+        <div class="c-num" style="color:#fda4af">${startNum+i}</div>
+        <div class="c-body">
+          <div class="c-name">${c.name}</div>
+          <div class="c-area">📍 ${c.area}</div>
+          <div class="c-last" style="color:#e11d48">${c.lastResult}</div>
+        </div>
+        <span style="font-size:11px;color:#fda4af;padding:10px">NG</span>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderGroup(title, list, priCls, cntCls, startNum, open, calledToday=[]) {
+  const bodyId = 'grp-' + Math.random().toString(36).slice(2,7);
+  const autoOpen = open ? 'auto-open' : '';
+  return `<div class="area-group">
+    <div class="ag-header ${priCls}" onclick="toggleGroup('${bodyId}')">
+      <div class="ag-title">
+        <div class="ag-label">${title}</div>
+        <span class="ag-count ${cntCls}">${list.length}件</span>
+      </div>
+      <span class="ag-toggle ${autoOpen}" id="icon-${bodyId}">▼</span>
+    </div>
+    <div class="ag-body ${autoOpen}" id="${bodyId}">
+      ${list.map((c, i) => renderCourseCard(c, startNum+i, priCls, calledToday)).join('')}
+    </div>
+  </div>`;
+}
+
+function renderCourseCard(c, num, priCls, calledToday=[]) {
+  const d2 = daysSince(c.lastDate);
+  const dL = c.lastDate ? (d2 > 900 ? '日付不明' : d2 === 0 ? '本日' : d2 + '日前') : '未架電';
+  const lastInfo = c.lastResult ?
+    `${c.lastResult}${c.lastMemo ? ' — ' + c.lastMemo.slice(0,25) + (c.lastMemo.length>25?'…':'') : ''} (${dL})` :
+    '未架電';
+
+  // 架電回数による色分け
+  const cnt = c.callCount || 0;
+  let bgColor = '#ffffff';
+  if (c.isRetry) bgColor = '#f1f5f9';
+  else if (cnt >= 3) bgColor = '#fff7ed';
+  else if (cnt >= 2) bgColor = '#fefce8';
+
+  // 本日架電済みバッジ
+  const calledBadge = calledToday.includes(c.rowIndex) ?
+    `<span style="font-size:9px;background:#dbeafe;color:#1d4ed8;padding:2px 6px;border-radius:8px;font-weight:700;margin-left:4px">📞 本日済</span>` : '';
+
+  // 架電回数バッジ
+  const countBadge = cnt > 0 ?
+    `<span style="font-size:9px;background:${cnt>=3?'#ffedd5':cnt>=2?'#fef9c3':'#f1f5f9'};color:${cnt>=3?'#9a3412':cnt>=2?'#713f12':'#64748b'};padding:2px 6px;border-radius:8px;font-weight:700;margin-left:4px">${cnt}回</span>` : '';
+
+  // 3回完了バッジ
+  const retryBadge = c.isRetry ?
+    `<span style="font-size:9px;background:#e2e8f0;color:#64748b;padding:2px 6px;border-radius:8px;font-weight:700;margin-left:4px">🔄 ${c.retryCount}</span>` : '';
+
+  // 追電バッジ
+  const followBadge = (c.lastResult && c.lastResult.includes('訪問OK') && !c.isApo) ?
+    `<span style="font-size:9px;background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:8px;font-weight:700;margin-left:4px">📅 追電</span>` : '';
+
+  const borderStyle = c.isRetry ? 'border-left:4px solid #94a3b8' :
+    priCls.includes('high') ? 'border-left:4px solid var(--org)' :
+    priCls.includes('near') ? 'border-left:4px solid var(--grn)' :
+    priCls.includes('followup') ? 'border-left:4px solid #0ea5e9' :
+    priCls.includes('apo') ? 'border-left:4px solid #16a34a' : '';
+
+  const opacity = c.isRetry ? 'opacity:.8' : '';
+
+  return `<div class="c-card" style="background:${bgColor};${borderStyle};${opacity}">
+    <div class="c-num">${num}</div>
+    <div class="c-body" onclick="openModal(${c.rowIndex})">
+      <div class="c-name">${c.name}${countBadge}${retryBadge}${followBadge}${calledBadge}</div>
+      <div class="c-area">📍 ${c.area}　📞 ${c.phone}</div>
+      <div class="c-last">${lastInfo}</div>
+    </div>
+    <a class="c-call-btn" href="tel:${c.phone}" onclick="event.stopPropagation()" style="${c.isRetry?'background:#94a3b8':''}">📞</a>
+  </div>`;
+}
+
+function toggleGroup(id) {
+  const body = document.getElementById(id);
+  const icon = document.getElementById('icon-' + id);
+  body.classList.toggle('open');
+  icon.classList.toggle('open');
+}
+
+// ========== カレンダー ==========
+function toggleCal() {
+  calOpen = !calOpen;
+  document.getElementById('cal-body').className = 'cal-body' + (calOpen ? ' open' : '');
+  document.getElementById('cal-toggle-icon').textContent = calOpen ? '▲' : '▼';
+}
+
+function changeMonth(d) {
+  curMonth = new Date(curMonth.getFullYear(), curMonth.getMonth() + d, 1);
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const y = curMonth.getFullYear(), m = curMonth.getMonth();
+  document.getElementById('cal-title').textContent = `${y}年${m+1}月`;
+  const first = new Date(y,m,1).getDay(), last = new Date(y,m+1,0).getDate(), prev = new Date(y,m,0).getDate();
+
+  const schedMap = {};
+  SCHEDULES.filter(s => s.date).forEach(s => {
+    if (!schedMap[s.date]) schedMap[s.date] = [];
+    schedMap[s.date].push(s);
+  });
+  const slotMap = {};
+  SLOTS.forEach(s => { slotMap[s.date] = s; });
+
+  let cells = [];
+  for(let i=0;i<first;i++) cells.push({day:prev-first+1+i,cur:false});
+  for(let i=1;i<=last;i++) cells.push({day:i,cur:true});
+  while(cells.length%7!==0) cells.push({day:cells.length-first-last+1,cur:false});
+
+  let html = '';
+  cells.forEach(cell => {
+    const ds = cell.cur ? `${y}-${String(m+1).padStart(2,'0')}-${String(cell.day).padStart(2,'0')}` : null;
+    const evs = ds ? schedMap[ds] || [] : [];
+    const slot = ds ? slotMap[ds] : null;
+    const isBusy = evs.length > 0;
+    const isToday = ds === TODAY;
+    const cls = [!cell.cur?'other':'', isToday?'today':''].filter(Boolean).join(' ');
+
+    let evHTML = '';
+    if (evs.length) {
+      evHTML += `<div class="cal-ev ev-apo">${evs[0].time} ${evs[0].name.slice(0,6)}</div>`;
+      if (evs.length > 1) evHTML += `<div class="cal-ev ev-apo">+${evs.length-1}件</div>`;
+    } else if (isBusy) {
+      evHTML += `<div class="cal-ev ev-busy">×埋まり</div>`;
+    }
+    if (slot) {
+      const matchesInst = instAreas.length > 0 && slot.areas.some(a => instAreas.includes(a));
+      const prefShort = [...new Set(slot.areas.map(a => {
+        if (a.includes('千葉')) return '千葉';
+        if (a.includes('茨城')) return '茨城';
+        if (a.includes('栃木')) return '栃木';
+        if (a.includes('福島')) return '福島';
+        if (a.includes('群馬')) return '群馬';
+        if (a.includes('埼玉')) return '埼玉';
+        return a.slice(0,2);
+      }))].join('・');
+      const slotStyle = matchesInst ?
+        'background:#fff7ed;color:#ea580c;border:1px solid #ea580c;font-weight:800' :
+        'background:#fef3c7;color:#92400e;border:1px dashed #f59e0b';
+      evHTML += `<div class="cal-ev" style="${slotStyle}">○${prefShort}</div>`;
+    }
+
+    html += `<div class="cal-cell ${cls}" onclick="${ds?`selectDate('${ds}')`:''}" >
+      <div class="cal-day">${cell.day}</div>
+      ${evHTML}
+    </div>`;
+  });
+  document.getElementById('cal-grid').innerHTML = html;
+}
+
+function selectDate(ds) {
+  const dd = document.getElementById('day-detail');
+  const d = new Date(ds);
+  const days = ['日','月','火','水','木','金','土'];
+  const evs = SCHEDULES.filter(s => s.date === ds).sort((a,b) => a.time.localeCompare(b.time));
+  const slot = SLOTS.find(s => s.date === ds);
+
+  let html = `<div style="padding:10px 0 6px;font-size:13px;font-weight:700;color:var(--txt)">${ds}（${days[d.getDay()]}）</div>`;
+
+  // 訪問アポ表示
+  evs.forEach(e => {
+    html += `<div class="day-ev">
+      <div class="day-ev-name">${e.name}</div>
+      <div class="day-ev-meta">⏰ ${e.time}　📍 ${e.area}</div>
+    </div>`;
+  });
+
+  if (slot) {
+    // 指示エリアと一致するか確認
+    const matchesInst = instAreas.length > 0 && slot.areas.some(a => instAreas.includes(a));
+    const borderColor = matchesInst ? '#ea580c' : '#f59e0b';
+    const bgColor = matchesInst ? '#fff7ed' : '#fefce8';
+    const btnColor = matchesInst ? '#ea580c' : '#f59e0b';
+    const instBadge = matchesInst ?
+      `<span style="font-size:10px;background:#ea580c;color:#fff;padding:2px 8px;border-radius:8px;font-weight:700;margin-left:6px">📌 指示エリア</span>` : '';
+
+    const prefNames = [...new Set(slot.areas.map(a => {
+      if (a.includes('千葉')) return '千葉';
+      if (a.includes('茨城')) return '茨城';
+      if (a.includes('栃木')) return '栃木';
+      if (a.includes('福島')) return '福島';
+      if (a.includes('群馬')) return '群馬';
+      if (a.includes('埼玉')) return '埼玉';
+      return a;
+    }))].join('・');
+
+    html += `<div style="background:${bgColor};border:1px solid ${borderColor};border-radius:8px;padding:10px 12px;margin-bottom:8px">
+      <div style="font-weight:700;font-size:12px;color:#92400e;display:flex;align-items:center;flex-wrap:wrap;gap:4px">
+        📞 架電可能：${prefNames}${instBadge}
+      </div>
+      <div style="font-size:11px;color:var(--tx2);margin-top:3px">${slot.areas.join('　')}</div>
+      <button class="cal-filter-btn" data-date="${ds}" data-areas="${encodeURIComponent(JSON.stringify(slot.areas))}"
+        style="margin-top:8px;width:100%;padding:10px;background:${btnColor};color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"
+        onclick="handleCalFilterBtn(this)">
+        📋 このエリアをリストに反映する
+      </button>
+    </div>`;
+  }
+
+  if (!evs.length && !slot) {
+    html += `<div style="font-size:12px;color:var(--tx3);padding:8px 0">この日の予定はありません</div>`;
+  }
+
+  dd.innerHTML = html;
+  dd.style.display = 'block';
+
+  if (!calOpen) toggleCal();
+  setTimeout(() => dd.scrollIntoView({behavior:'smooth', block:'nearest'}), 100);
+}
+
+// ボタン経由でsetCalFilterを呼ぶ
+function handleCalFilterBtn(btn) {
+  const ds = btn.getAttribute('data-date');
+  const areas = JSON.parse(decodeURIComponent(btn.getAttribute('data-areas')));
+  setCalFilter(ds, areas);
+}
+
+// カレンダーフィルターをリストに適用
+function setCalFilter(ds, areas) {
+  calFilterAreas = typeof areas === 'string' ? JSON.parse(areas) : areas;
+  calFilterDate = ds;
+  showOther = true;
+
+  // バナー更新
+  const banner = document.getElementById('cal-filter-banner');
+  if (banner) {
+    const d = new Date(ds);
+    const days = ['日','月','火','水','木','金','土'];
+    const prefNames = [...new Set(calFilterAreas.map(a => {
+      if (a.includes('千葉')) return '千葉';
+      if (a.includes('茨城')) return '茨城';
+      if (a.includes('栃木')) return '栃木';
+      if (a.includes('福島')) return '福島';
+      if (a.includes('群馬')) return '群馬';
+      if (a.includes('埼玉')) return '埼玉';
+      return a;
+    }))].join('・');
+    banner.style.display = 'block';
+    banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+      <span>📅 ${ds}（${days[d.getDay()]}）${prefNames}エリア表示中</span>
+      <button onclick="resetCalFilter()" style="background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:6px;padding:4px 12px;cursor:pointer;font-size:11px;font-family:inherit;font-weight:700">✕ 全件に戻す</button>
+    </div>`;
+  }
+
+  renderGroups();
+
+  // リストへスクロール
+  setTimeout(() => {
+    const gc = document.getElementById('groups-content');
+    if (gc) gc.scrollIntoView({behavior:'smooth', block:'start'});
+  }, 300);
+}
+
+// カレンダーフィルターをリセット
+function resetCalFilter() {
+  calFilterAreas = [];
+  calFilterDate = '';
+  const banner = document.getElementById('cal-filter-banner');
+  if (banner) banner.style.display = 'none';
+  renderGroups();
+}
+
+// ========== ユーティリティ ==========
+function parseDate(d) {
+  if (!d) return null;
+  try {
+    // 「Thu May 07 2026...」形式をパース
+    const p = new Date(d);
+    if (!isNaN(p.getTime())) return p;
+    // 「2026-05-07」形式
+    const m = String(d).match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+    if (m) return new Date(parseInt(m[1]), parseInt(m[2])-1, parseInt(m[3]));
+    return null;
+  } catch(e) { return null; }
+}
+
+function daysSince(d) {
+  const parsed = parseDate(d);
+  if (!parsed) return 999;
+  const today = new Date(2026, 4, 9);
+  const diff = Math.floor((today - parsed) / 864e5);
+  return diff < 0 ? 0 : diff;
+}
+
+function fmtDate(d) {
+  const parsed = parseDate(d);
+  if (!parsed) return '';
+  return `${parsed.getMonth()+1}/${parsed.getDate()}`;
+}
+
+// ========== モーダル ==========
+function openModal(rowIndex) {
+  curCourse = courses.find(c => c.rowIndex === rowIndex);
+  if (!curCourse) return;
+  selResult = ''; selFeeling = ''; apoConfirmed = null;
+
+  document.getElementById('m-name').textContent = curCourse.name;
+  document.getElementById('m-sub').textContent = `📍 ${curCourse.area}　📞 ${curCourse.phone}`;
+
+  const d2 = daysSince(curCourse.lastDate);
+  const dateStr = fmtDate(curCourse.lastDate);
+  const dLabel = d2 > 900 ? '' : d2 === 0 ? '本日' : d2 + '日前';
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(curCourse.name + ' ゴルフ場')}`;
+
+  let histHTML = '';
+  if (curCourse.lastResult) {
+    const cls = curCourse.lastResult.includes('訪問OK') ? 'hi-ok' :
+      curCourse.lastResult.includes('不在') || curCourse.lastResult.includes('多忙') ? 'hi-ab' : 'hi-ng';
+    const dateInfo = dateStr ? `${dateStr}（${dLabel}）` : dLabel;
+    histHTML = `<div class="hist-title">📞 前回の架電（${dateInfo}）</div>
+      <div class="hist-item ${cls}">
+        <div class="hi-result">${curCourse.lastResult}</div>
+        ${curCourse.lastMemo ? `<div class="hi-memo">${curCourse.lastMemo}</div>` : ''}
+      </div>`;
+  }
+
+  document.getElementById('m-body').innerHTML = `
+    <a class="call-btn" href="tel:${curCourse.phone}">📞 ${curCourse.phone}　発信する</a>
+    <a class="map-btn" href="${mapUrl}" target="_blank">🗺️ Googleマップで開く</a>
+    ${histHTML}
+    <div class="input-sec">
+      <div class="is-title">📝 架電結果を入力</div>
+      <div class="res-grid">
+        ${RESULTS.map(r => `<button class="res-btn" onclick="selRes('${r.replace(/'/g,"\\'")}',this)">${r}</button>`).join('')}
+      </div>
+      <div class="apo-box" id="apo-box">
+        <div style="font-size:11px;font-weight:700;color:#15803d;margin-bottom:10px">✅ 訪問日程の入力</div>
+        <div class="apo-toggle-row">
+          <button class="apo-toggle" onclick="setApoConf(true,this)">📅 日程確定</button>
+          <button class="apo-toggle" onclick="setApoConf(false,this)">⏳ 日程未確定</button>
+        </div>
+        <div id="date-fields" class="date-grid" style="display:none">
+          <div><div class="df-label">訪問日</div><input class="df-input" type="date" id="apo-date" value="2026-05-"></div>
+          <div><div class="df-label">時間</div><input class="df-input" type="time" id="apo-time"></div>
+          <div style="grid-column:1/-1"><div class="df-label">先方担当者名</div><input class="df-input" type="text" id="apo-contact" placeholder="支配人 ○○様" style="width:100%"></div>
+        </div>
+      </div>
+      <div id="timing-box" style="display:none;background:#fef9c3;border:1px solid #fde68a;border-radius:10px;padding:12px;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:8px">📅 いつ頃架電しますか？</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          ${['明日','今週中','来週以降','午後に再架電','指定なし'].map(t =>
+            `<button class="timing-btn" onclick="selTiming('${t}',this)">${t}</button>`
+          ).join('')}
+        </div>
+      </div>
+      <textarea class="memo-in" id="new-memo" placeholder="架電メモ（担当者名・状況など）"></textarea>
+      <button class="save-btn" id="save-btn" onclick="saveResult()">💾 架電結果を送信</button>
+      <div class="save-msg" id="save-msg"></div>
+    </div>`;
+
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function selRes(r, btn) {
+  selResult = r;
+  document.querySelectorAll('.res-btn').forEach(b => b.className = 'res-btn');
+  if (r.includes('訪問OK')) btn.classList.add('sel-ok');
+  else if (r === '担当者不在' || r === '多忙・改め' || r.includes('保留') || r === '3コールアウト' || r === '話中') btn.classList.add('sel-ab');
+  else if (r.startsWith('NG：') || r.includes('不通') || r === '3回架電完了（反応なし）' || r === '現在使われていない番号') btn.classList.add('sel-ng');
+  else btn.classList.add('sel-ot');
+
+  const apoBox = document.getElementById('apo-box');
+  const timingBox = document.getElementById('timing-box');
+
+  if (r.includes('訪問OK')) {
+    apoBox.classList.add('show');
+    timingBox.style.display = 'none';
+  } else if (r === '担当者不在' || r === '多忙・改め' || r === '3コールアウト') {
+    apoBox.classList.remove('show');
+    timingBox.style.display = 'block';
+    apoConfirmed = null;
+  } else {
+    apoBox.classList.remove('show');
+    timingBox.style.display = 'none';
+    apoConfirmed = null;
+  }
+}
+
+function setApoConf(v, btn) {
+  apoConfirmed = v;
+  document.querySelectorAll('.apo-toggle').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('date-fields').style.display = v ? 'grid' : 'none';
+}
+
+function selFeel(f, btn) {
+  selFeeling = f;
+  document.querySelectorAll('.feel-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+async function saveResult() {
+  if (!selResult) { alert('架電結果を選択してください'); return; }
+  const memo = document.getElementById('new-memo').value;
+  const saveBtn = document.getElementById('save-btn');
+  const saveMsg = document.getElementById('save-msg');
+
+  const ssResult = RESULT_MAP[selResult] || 'その他';
+  const isNgResult = selResult.startsWith('NG：');
+  let finalMemo = memo;
+  let date = '';
+
+  // NGの場合メモに詳細付加
+  if (isNgResult) {
+    finalMemo = `${selResult}${memo ? '　' + memo : ''}`;
+  }
+
+  // 担当者不在時のタイミングをメモに付加
+  if (selTiming_val && (selResult === '担当者不在' || selResult === '多忙・改め' || selResult === '3コールアウト')) {
+    finalMemo = `${memo ? memo + '　' : ''}【再架電：${selTiming_val}】`;
+  }
+
+  // 訪問OKで日程確定の場合
+  if (selResult.includes('訪問OK') && apoConfirmed === true) {
+    const d = document.getElementById('apo-date').value;
+    const t = document.getElementById('apo-time').value;
+    const ct = document.getElementById('apo-contact').value;
+    date = d;
+    finalMemo = `${ct ? ct + '。' : ''}${d}${t ? ' ' + t : ''}\n${memo}`.trim();
+  }
+
+  saveBtn.className = 'save-btn loading';
+  saveBtn.textContent = '送信中...';
+  saveMsg.className = 'save-msg';
+
+  try {
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'write_result',
+        rowIndex: curCourse.rowIndex,
+        golfName: curCourse.name,
+        result: ssResult,
+        displayResult: selResult,
+        memo: finalMemo,
+        caller: callerName,
+        date: date || new Date().toLocaleDateString('ja-JP', {month:'numeric', day:'numeric'}),
+        feeling: selFeeling,
+      })
+    });
+    const json = await res.json();
+
+    if (json.status === 'ok') {
+      saveMsg.className = 'save-msg ok';
+      saveMsg.textContent = '✅ ' + json.message;
+
+      // 本日架電済みをlocalStorageに保存（日付をキーにして当日のみ有効）
+      const todayKey = 'called_' + new Date().toLocaleDateString('ja-JP');
+      const called = JSON.parse(localStorage.getItem(todayKey) || '[]');
+      if (!called.includes(curCourse.rowIndex)) {
+        called.push(curCourse.rowIndex);
+        localStorage.setItem(todayKey, JSON.stringify(called));
+      }
+
+      // ローカルデータ更新
+      const c = courses.find(x => x.rowIndex === curCourse.rowIndex);
+      if (c) {
+        c.lastResult = selResult;
+        c.lastMemo = finalMemo;
+        c.lastDate = new Date().toLocaleDateString('ja-JP', {month:'numeric', day:'numeric'});
+        c.callCount++;
+        if (json.isApo) c.isApo = true;
+        if (isNgResult) c.isNg = true;
+        // 訪問OK日時未確定はリストに残す
+        if (selResult === '訪問OK（日時未確定）') c.isApo = false;
+      }
+      setTimeout(() => { closeModal(); renderGroups(); }, 1500);
+    } else {
+      throw new Error(json.message);
+    }
+  } catch(e) {
+    saveMsg.className = 'save-msg err';
+    saveMsg.textContent = '⚠️ 送信失敗: ' + e.message;
+    saveBtn.className = 'save-btn';
+    saveBtn.textContent = '💾 架電結果を送信';
+  }
+}
+
+let selTiming_val = '';
+function selTiming(t, btn) {
+  selTiming_val = t === '指定なし' ? '' : t;
+  document.querySelectorAll('.timing-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function closeOvl(e) { if (e.target === document.getElementById('overlay')) closeModal(); }
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  selResult = ''; selFeeling = ''; apoConfirmed = null; selTiming_val = '';
+}
+</script>
+</body>
+</html>
