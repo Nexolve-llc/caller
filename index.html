@@ -569,9 +569,11 @@ function updateAreaStrip() {
 function renderGroups() {
   const q = (document.getElementById('srch').value || '').toLowerCase();
   const NG_RESULTS = [
-    'NG：営業NG（フロント）','NG：興味なし：不要','NG：面倒だ・忙しい',
+    'NG：営業NG（フロント）','NG：営業N','NG：興味なし：不要','NG：面倒だ・忙しい',
     'NG：他の媒体利用しており十分だ','NG：予算がない','NG：他に提携先がある','NG：本社or親会社指定'
   ];
+  const isNgCheck = (c) => c.isNg || (c.lastResult && c.lastResult.includes('NG：'));
+
   const todayKey = 'called_' + new Date().toLocaleDateString('ja-JP');
   const calledToday = JSON.parse(localStorage.getItem(todayKey) || '[]');
 
@@ -579,7 +581,7 @@ function renderGroups() {
   if (calFilterAreas.length > 0) {
     const calFiltered = courses.filter(c =>
       calFilterAreas.includes(c.area) &&
-      !(c.isNg || (c.lastResult && (c.lastResult.startsWith('NG：') || NG_RESULTS.includes(c.lastResult)))) &&
+      !isNgCheck(c) &&
       (!q || c.name.toLowerCase().includes(q))
     );
     const calNormal = calFiltered.filter(c => !c.isRetry);
@@ -589,8 +591,7 @@ function renderGroups() {
       (c.isApo || (c.lastResult && c.lastResult === '訪問OK'))
     );
     const calNg = courses.filter(c =>
-      calFilterAreas.includes(c.area) &&
-      (c.isNg || (c.lastResult && (c.lastResult.startsWith('NG：') || NG_RESULTS.includes(c.lastResult))))
+      calFilterAreas.includes(c.area) && isNgCheck(c)
     );
 
     let html = '';
@@ -618,18 +619,16 @@ function renderGroups() {
   }
 
   // グループ分類
-  const followUp = courses.filter(c => {  // 追電リスト（日時未確定アポ）
+  const followUp = courses.filter(c => {
     return c.lastResult && c.lastResult.includes('訪問OK') &&
       !c.lastResult.includes('確定') && !c.isApo;
   });
-  const apo = courses.filter(c => {  // アポ確定済み（日程確定）
+  const apo = courses.filter(c => {
     return (c.isApo || (c.lastResult && c.lastResult === '訪問OK')) &&
       !followUp.includes(c);
   });
-  const ng = courses.filter(c => {  // NG済み
-    return c.isNg || (c.lastResult && (c.lastResult.startsWith('NG：') || NG_RESULTS.includes(c.lastResult)));
-  });
-  const active = courses.filter(c => {  // 通常架電対象
+  const ng = courses.filter(c => isNgCheck(c));
+  const active = courses.filter(c => {
     if (followUp.includes(c) || apo.includes(c) || ng.includes(c)) return false;
     return !q || c.name.toLowerCase().includes(q);
   });
